@@ -3,19 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <title>Olivias Lern-App</title>
-<meta name="claude:search" content="Eine deutsche Lern-App für absolute Anfänger, die HTML, CSS und einfaches JavaScript für die Prüfung lernen. Kurze Lektionen mit Quiz, Puzzles und Programmieraufgaben, eine große Werkstatt mit Dateien, Editor, Browser-Vorschau und Konsole, dazu Übungsprüfungen und Spickzettel. Schlichtes Glas-Design. Auch: Coding-Kurs, Online-Editor, Programmieren lernen.">
+<meta name="claude:search" content="Eine deutsche Lern-App für absolute Anfänger, die HTML, CSS und einfaches JavaScript für die Prüfung lernen. Kurze Lektionen mit Quiz, Puzzles und Programmieraufgaben, eine große Werkstatt mit Dateien, Editor, Browser-Vorschau und Konsole, dazu Übungsprüfungen und Spickzettel. Graues Glas-Design mit gezeichneter Katze. Auch: Coding-Kurs, Online-Editor, Programmieren lernen.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lern-App">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="editor-bibliothek.css">
-<link rel="stylesheet" href="aussehen.css">
+<link rel="stylesheet" href="editor-bibliothek.css?v=3">
+<link rel="stylesheet" href="aussehen.css?v=3">
 </head>
 <body>
-<div class="tapete" aria-hidden="true"></div>
-<header id="oben"><nav aria-label="Bereiche">
+<div class="tapete" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs><filter id="w1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter><filter id="w2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="20"/></filter></defs>
+<g transform="matrix(1 .34 -.42 1 470 -210)"><g filter="url(#w1)"><rect x="60" y="0" width="210" height="300"/><rect x="296" y="0" width="210" height="300"/><rect x="532" y="0" width="210" height="300"/></g><g filter="url(#w1)"><rect x="60" y="326" width="210" height="300"/><rect x="296" y="326" width="210" height="300"/><rect x="532" y="326" width="210" height="300"/></g><g filter="url(#w2)" opacity=".7"><rect x="60" y="652" width="210" height="330"/><rect x="296" y="652" width="210" height="330"/><rect x="532" y="652" width="210" height="330"/></g></g></svg></div>
+<header id="oben"><nav aria-label="Bereiche"><i class="pille" aria-hidden="true"></i>
 <a href="#start"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-1.6v13.4c3-.4 6 0 8 1.7 2-1.7 5-2.100 8-1.700V4.400C17 4 14 4.400 12 6Zm0 0v13.500"/></svg>Lernen</a>
 <a href="#werkstatt"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/></svg>Werkstatt</a>
 <a href="#pruefung"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.300 2.700 2.700L16 9.500"/></svg>Prüfung</a>
@@ -23,10 +24,12 @@
 </nav></header>
 <main>
 <section id="v-start" class="wrap">
-<div class="held glas">
-<div class="txt"><h1>Olivias Lern-App</h1><p id="heldtext"></p><div class="leiste"><i id="gesamt"></i></div><a class="btn" id="weiterlernen" href="#">Los geht’s</a></div>
-<button id="katze" type="button" aria-label="Pixel, die Katze. Antippen!"><span id="sprech" hidden></span></button>
-</div>
+<div class="held">
+<h1>Olivias Lern-App</h1><p id="heldtext"></p>
+<div class="weiter">
+<button id="katze" type="button" aria-label="Pixel, die Katze"><span id="sprech" hidden></span><svg viewBox="250 18 246 150" aria-hidden="true"><path class="schwanz" d="M420 146q62-4 54-62q-4-30-26-22" fill="none" stroke="light-dark(#1d1d20,#26262a)" stroke-width="19" stroke-linecap="round"/><path class="fell" d="M300 150Q296 84 360 80Q432 82 432 150Z"/><path class="fell" d="M262 74l6-46 32 26q24-8 48 0l32-26 6 46q14 62-62 64-76-2-62-64Z"/><path d="M274 58l2-14 12 10ZM374 58l-2-14-12 10Z" fill="#e88f9f"/><g class="lid"><ellipse cx="300" cy="86" rx="13" ry="15" fill="#ffc72c"/><ellipse cx="348" cy="86" rx="13" ry="15" fill="#ffc72c"/><g id="pupille"><ellipse cx="300" cy="86" rx="5" ry="11"/><ellipse cx="348" cy="86" rx="5" ry="11"/></g></g><path d="M318 104h12l-6 7Z" fill="#e88f9f"/><path d="M324 111q-7 9-14 3M324 111q7 9 14 3" fill="none" stroke="#e88f9f" stroke-width="2.500" stroke-linecap="round"/><path d="M268 102l-24-5M268 110l-24 4M380 102l24-5M380 110l24 4" stroke="#8b8b91" stroke-width="1.600" stroke-linecap="round"/><g class="fell"><rect x="284" y="130" width="30" height="35" rx="15"/><rect x="334" y="130" width="30" height="35" rx="15"/></g></svg></button>
+<a class="glas" id="weiterlernen" href="#"><small></small><b></b><span class="pf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="leiste"><i id="gesamt"></i></span></a>
+</div></div>
 <div id="kapitel"></div>
 </section>
 <section id="v-lektion" class="wrap" hidden></section>
@@ -39,9 +42,9 @@
 <h2>Hilfe, es geht nicht!</h2><div id="hilfeliste" class="liste glas"></div>
 </section>
 </main>
-<script src="lektionen.js"></script>
-<script src="editor-bibliothek.js"></script>
-<script src="werkstatt.js"></script>
-<script src="app.js"></script>
+<script src="lektionen.js?v=3"></script>
+<script src="editor-bibliothek.js?v=3"></script>
+<script src="werkstatt.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

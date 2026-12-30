@@ -1,7 +1,12 @@
 {
 const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-const md = s => s.replace(/\[\[([\s\S]+?)\]\]/g, (_, c) => `<code>${esc(c)}</code>`);
+const gross = t => t.replace(/^((?:<[^>]+>)*)(\S)/, (_, a, b) => a + b.toUpperCase());
+const md = s => s.replace(/\[\[([\s\S]+?)\]\]/g, (_, c) => `<code>${esc(c)}</code>`).replace(/<ul>([\s\S]*?)<\/ul>/g, (t, i) => { // Begriff und Erklärung nebeneinander setzen
+  const l = i.match(/<li>[\s\S]*?<\/li>/g) || []; if (!l.length || !l.every(x => /^<li><code>/.test(x))) return t;
+  return `<dl class="def">${l.map(x => { const [, c, r] = x.match(/^<li>(<code>[\s\S]*?<\/code>)\s*([\s\S]*)<\/li>$/); return `<div><dt>${c}</dt><dd>${gross(r.replace(/^(=|ist|heißt:)\s+/, ""))}</dd></div>`; }).join("")}</dl>`; });
+const block = (code, css) => { const art = css ? "CSS" : /^mein-cafe/.test(code) ? "Ordner" : /^\s*</.test(code) ? "HTML" : "JavaScript"; return `<figure class="cb"><figcaption>${art}${art === "Ordner" ? "" : `<button type="button" data-kopie>Kopieren</button>`}</figcaption><pre>${farbe(code, css ? "a.css" : "")}</pre></figure>`; };
+const ruhig = matchMedia("(prefers-reduced-motion:reduce)"), WEICH = "cubic-bezier(.22,.8,.2,1)";
 const LEKT = KAPITEL.flatMap(k => k.lektionen);
 
 // ---------- Speichern (nur in diesem Browser) ----------
@@ -9,9 +14,9 @@ let stand = { fertig: [], schritt: {}, pruef: {} };
 try { stand = Object.assign(stand, JSON.parse(localStorage.getItem("pixel-lernen") || "{}")); } catch (e) {}
 const speichern = () => { try { localStorage.setItem("pixel-lernen", JSON.stringify(stand)); } catch (e) {} };
 
-const GESICHT = `<svg viewBox="236 20 176 124" aria-hidden="true"><path d="M262 74l6-46 32 26q24-8 48 0l32-26 6 46q14 62-62 64-76-2-62-64Z" fill="#2e1539" stroke="#ffffff66" stroke-width="3"/><ellipse cx="300" cy="86" rx="13" ry="15" fill="#ffd04a"/><ellipse cx="348" cy="86" rx="13" ry="15" fill="#ffd04a"/><ellipse cx="302" cy="87" rx="5" ry="11" fill="#2e1539"/><ellipse cx="346" cy="87" rx="5" ry="11" fill="#2e1539"/><path d="M318 104h12l-6 7Z" fill="#ff8fae"/><path d="M324 111q-7 9-14 3M324 111q7 9 14 3" fill="none" stroke="#ff8fae" stroke-width="3" stroke-linecap="round"/></svg>`;
+const GESICHT = `<svg viewBox="236 20 176 124" aria-hidden="true"><path d="M262 74l6-46 32 26q24-8 48 0l32-26 6 46q14 62-62 64-76-2-62-64Z" fill="#1d1d20" stroke="#ffffff66" stroke-width="3"/><ellipse cx="300" cy="86" rx="13" ry="15" fill="#ffd04a"/><ellipse cx="348" cy="86" rx="13" ry="15" fill="#ffd04a"/><ellipse cx="302" cy="87" rx="5" ry="11" fill="#1d1d20"/><ellipse cx="346" cy="87" rx="5" ry="11" fill="#1d1d20"/><path d="M318 104h12l-6 7Z" fill="#ff8fae"/><path d="M324 111q-7 9-14 3M324 111q7 9 14 3" fill="none" stroke="#ff8fae" stroke-width="3" stroke-linecap="round"/></svg>`;
 const sagt = (html, gut) => `<div class="sagt ${gut ? "gut" : ""}" role="status">${GESICHT}<div>${html}</div></div>`;
-const LOB = ["Schnurr! Genau richtig.", "Perfekt, das sitzt!", "Pfote drauf, stimmt!", "Super gemacht!", "Miau, du kannst das!"];
+const LOB = ["Stimmt.", "Genau.", "Richtig.", "Passt."];
 const lob = () => LOB[Math.floor(Math.random() * LOB.length)];
 
 // ---------- Übungsbilder ----------
@@ -22,7 +27,7 @@ const FOTOS = {
   "hund.jpg": bild("#bfe3a8", tier("#b98052", `<ellipse cx="120" cy="140" rx="26" ry="58" fill="#7d5130"/><ellipse cx="280" cy="140" rx="26" ry="58" fill="#7d5130"/>`)),
   "kaffee.jpg": bild("#ffe0a3", `<ellipse cx="190" cy="245" rx="130" ry="22" fill="#fff"/><path d="M110 120h160v60q0 60-80 60t-80-60z" fill="#d81e5b"/><path d="M270 138h20q26 0 26 26t-30 30h-22" fill="none" stroke="#d81e5b" stroke-width="15"/><ellipse cx="190" cy="120" rx="80" ry="18" fill="#5b3420"/><path d="M165 88q-14-18 0-36M205 88q-14-18 0-36" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>`),
   "kuchen.jpg": bild("#ffc9d6", `<ellipse cx="200" cy="245" rx="150" ry="24" fill="#fff"/><path d="M90 150h220v85H90z" fill="#f6d28b"/><path d="M90 185h220v16H90z" fill="#d81e5b"/><path d="M90 150q0-35 110-35t110 35v14q-18 20-36 0t-37 0-37 0-37 0-37 0-26 0z" fill="#fff"/><circle cx="200" cy="102" r="16" fill="#d81e5b"/>`),
-  "hafen.jpg": bild("#9fdcf0", `<circle cx="330" cy="60" r="28" fill="#ffd04a"/><path d="M0 190h400v110H0z" fill="#2f7fa8"/><path d="M90 190h200l-28 50H122z" fill="#d81e5b"/><path d="M130 150h110v40H130z" fill="#fff"/><path d="M160 110h24v40h-24zM196 110h24v40h-24z" fill="#2e1539"/><path d="M0 250q50-16 100 0t100 0 100 0 100 0v50H0z" fill="#256a90"/>`),
+  "hafen.jpg": bild("#9fdcf0", `<circle cx="330" cy="60" r="28" fill="#ffd04a"/><path d="M0 190h400v110H0z" fill="#2f7fa8"/><path d="M90 190h200l-28 50H122z" fill="#d81e5b"/><path d="M130 150h110v40H130z" fill="#fff"/><path d="M160 110h24v40h-24zM196 110h24v40h-24z" fill="#1d1d20"/><path d="M0 250q50-16 100 0t100 0 100 0 100 0v50H0z" fill="#256a90"/>`),
 };
 
 // ---------- Läuft in der Vorschau, vor dem Code der Schülerin ----------
@@ -54,7 +59,7 @@ const innen = (O) => {
   (O.weg || []).forEach(w => melde({ weg: w }));
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[href]"); if (!a) return; e.preventDefault(); const z = a.getAttribute("href"); if (z[0] === "#") { const n = document.getElementById(z.slice(1)); if (n) n.scrollIntoView(); else if (z.length > 1) melde({ anker: z }); return; } if (!O.tests) melde({ geh: a.getAttribute("href") }); });
   document.addEventListener("submit", e => e.preventDefault());
-  if (!O.tests) return;
+  if (!O.tests) { window.addEventListener("load", () => melde({ hoch: document.body.offsetHeight + 34 })); return; }
   window.addEventListener("load", () => {
     const FILES = O.files, SRC = O.files[O.datei], $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
     const S = q => { const e = $(q); return e ? getComputedStyle(e) : {}; }; const X = q => { const e = $(q); return e ? e.textContent.trim() : ""; };
@@ -173,15 +178,15 @@ const studio = (ziel, files, opt = {}) => {
   $(".br", ziel).append(f);
   const vorschau = (n = zeigt) => { if (/\.html$/.test(n)) zeigt = n; if (files[zeigt] == null) zeigt = "index.html"; n = zeigt; hin.textContent = ""; $(".br span", ziel).textContent = n; f.srcdoc = bauen(files, n, id, opt); };
   hoerer[id] = { f, cb: m => {
-    if (m.fehler) hin.textContent = "Pixel sagt: " + deutsch(m.fehler);
-    if (m.bild != null) hin.textContent = `Pixel sagt: Das Bild „${m.bild}“ finde ich nicht. Name und Ordner richtig?`;
-    if (m.weg) hin.textContent = m.weg === "rel" ? 'Pixel sagt: In der link-Zeile fehlt rel="stylesheet".' : `Pixel sagt: Die Datei „${m.weg}“ finde ich nicht. Name richtig?`;
-    if (m.anker) hin.textContent = `Pixel sagt: Auf dieser Seite gibt es keine id „${m.anker.slice(1)}“.`;
+    if (m.fehler) hin.textContent = "" + deutsch(m.fehler);
+    if (m.bild != null) hin.textContent = `Das Bild „${m.bild}“ finde ich nicht. Name und Ordner richtig?`;
+    if (m.weg) hin.textContent = m.weg === "rel" ? 'In der link-Zeile fehlt rel="stylesheet".' : `Die Datei „${m.weg}“ finde ich nicht. Name richtig?`;
+    if (m.anker) hin.textContent = `Auf dieser Seite gibt es keine id „${m.anker.slice(1)}“.`;
     if (m.geh != null) {
       const z = m.geh.replace(/^\.\//, "").split("#")[0];
-      if (/^https?:/.test(z)) hin.textContent = "Pixel sagt: Dieser Link führt ins Internet. Der Weg stimmt! Öffnen kannst du ihn am echten Computer.";
+      if (/^https?:/.test(z)) hin.textContent = "Dieser Link führt ins Internet. Der Weg stimmt! Öffnen kannst du ihn am echten Computer.";
       else if (files[z] != null) { vorschau(z); }
-      else if (z) hin.textContent = `Pixel sagt: Die Datei „${z}“ gibt es nicht. Vorhanden: ${Object.keys(files).join(", ")}.`;
+      else if (z) hin.textContent = `Die Datei „${z}“ gibt es nicht. Vorhanden: ${Object.keys(files).join(", ")}.`;
     } } };
   const malen = () => { pre.innerHTML = farbe(ta.value, datei); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
   const tabs = () => { reiter.innerHTML = Object.keys(files).map(n => `<button type="button" aria-pressed="${n === datei}">${esc(n)}</button>`).join(""); };
@@ -190,7 +195,7 @@ const studio = (ziel, files, opt = {}) => {
     files[datei] = ta.value; malen(); opt.weg && opt.weg(files);
     clearTimeout(uhr); clearTimeout(uhr2);
     uhr = setTimeout(() => vorschau(datei), 500);
-    uhr2 = setTimeout(() => { const l = lint(files[datei], datei); if (l) hin.textContent = "Pixel sagt: " + l; }, 1600);
+    uhr2 = setTimeout(() => { const l = lint(files[datei], datei); if (l) hin.textContent = "" + l; }, 1600);
   };
   const tippe = t => { ta.focus(); ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end"); neu(); };
   ta.oninput = () => { if (/[“”„‘’‚]/.test(ta.value) && /[“”„‘’‚]/.test(ta.value.slice(ta.selectionStart - 1, ta.selectionStart))) { const p = ta.selectionStart, z = ta.value[p - 1]; ta.setRangeText(/[“”„]/.test(z) ? '"' : "'", p - 1, p, "end"); } neu(); };
@@ -207,14 +212,14 @@ const studio = (ziel, files, opt = {}) => {
   if (opt.mehr) {
     const ein = $(".werkz input", ziel);
     $(".werkz", ziel).onsubmit = e => {
-      e.preventDefault(); let n = ein.value.trim(); if (!n) { ein.focus(); hin.textContent = "Pixel sagt: Tippe erst einen Namen ein, zum Beispiel kontakt.html."; return; }
-      if (/[^a-z0-9._-]/.test(n)) { hin.textContent = "Pixel sagt: Nur kleine Buchstaben, Zahlen und Bindestriche. Keine Leerzeichen, kein ä, ö, ü, ß."; return; }
-      if (!/.\.(html|css|js)$/.test(n)) { hin.textContent = "Pixel sagt: Der Name muss auf .html enden, oder auf .css fürs Aussehen."; return; }
-      if (files[n] != null) { hin.textContent = "Pixel sagt: Diese Datei gibt es schon."; return; }
+      e.preventDefault(); let n = ein.value.trim(); if (!n) { ein.focus(); hin.textContent = "Tippe erst einen Namen ein, zum Beispiel kontakt.html."; return; }
+      if (/[^a-z0-9._-]/.test(n)) { hin.textContent = "Nur kleine Buchstaben, Zahlen und Bindestriche. Keine Leerzeichen, kein ä, ö, ü, ß."; return; }
+      if (!/.\.(html|css|js)$/.test(n)) { hin.textContent = "Der Name muss auf .html enden, oder auf .css fürs Aussehen."; return; }
+      if (files[n] != null) { hin.textContent = "Diese Datei gibt es schon."; return; }
       files[n] = ""; ein.value = ""; opt.weg && opt.weg(files); auf(n); ta.focus({ preventScroll: true });
     };
     $(".weg", ziel).onclick = e => {
-      if (datei === "index.html") { hin.textContent = "Pixel sagt: Die Startseite brauchst du immer."; return; }
+      if (datei === "index.html") { hin.textContent = "Die Startseite brauchst du immer."; return; }
       if (!sicher) { sicher = true; e.target.textContent = "Wirklich löschen?"; return; }
       delete files[datei]; opt.weg && opt.weg(files); auf("index.html");
     };
@@ -232,16 +237,15 @@ const ergebnisHtml = (pruef, r, datei) => {
 };
 
 // ---------- Startseite ----------
-const HAKEN = `<span class="kreis"><svg viewBox="0 0 14 14"><path d="m2.500 7.500 3 3 6-7"/></svg></span>`;
+const HAKEN = `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="m2.500 7.500 3 3 6-7"/></svg>`;
 const startseite = () => {
   const fertig = l => stand.fertig.includes(l.id), n = LEKT.filter(fertig).length, dran = LEKT.find(l => !fertig(l));
-  $("#heldtext").textContent = !n ? "Hey Olivia! Hier lernst du Schritt für Schritt, eigene Webseiten zu bauen." : dran ? `${n} von ${LEKT.length} Lektionen geschafft. Als Nächstes: ${dran.titel}.` : "Alle Lektionen geschafft! Jetzt übe die Prüfungen.";
-  $("#gesamt").style.width = n / LEKT.length * 100 + "%";
-  const k = $("#weiterlernen"); k.href = dran ? "#lektion-" + dran.id : "#pruefung"; k.textContent = !n ? "Los geht’s" : dran ? "Weiterlernen" : "Zur Übungsprüfung";
-  $("#kapitel").innerHTML = KAPITEL.map(k => `<section class="kapitel"><header><h2>${k.titel}</h2><span>${k.lektionen.filter(fertig).length} von ${k.lektionen.length}</span></header><div class="glas">${k.lektionen.map(l => `<a class="${fertig(l) ? "fertig" : l === dran ? "dran" : ""}" href="#lektion-${l.id}">${HAKEN}<span>${l.titel}${fertig(l) ? `<span class="nurlesen"> geschafft</span>` : ""}</span></a>`).join("")}</div></section>`).join("");
+  $("#heldtext").textContent = !n ? "Von der ersten Zeile Code bis zur fertigen Webseite für dein Abi." : dran ? `${n} von ${LEKT.length} Lektionen hast du schon.` : "Alle Lektionen sind durch. Jetzt fehlt nur noch Übung.";
+  const k = $("#weiterlernen"); k.href = dran ? "#lektion-" + dran.id : "#pruefung"; $("small", k).textContent = !n ? "Hier geht es los" : "Als Nächstes"; $("b", k).textContent = dran ? dran.titel : "Übungsprüfung"; $("#gesamt").style.width = n / LEKT.length * 100 + "%";
+  let nr = 0; $("#kapitel").innerHTML = KAPITEL.map(k => `<section class="kapitel"><header><h2>${k.titel}</h2><p>${k.info}</p><span>${k.lektionen.filter(fertig).length} von ${k.lektionen.length} geschafft</span></header><div class="glas">${k.lektionen.map(l => `<a class="${fertig(l) ? "fertig" : l === dran ? "dran" : ""}" href="#lektion-${l.id}"><span class="kreis">${++nr && fertig(l) ? HAKEN : nr}</span><span>${l.titel}${fertig(l) ? `<span class="nurlesen"> geschafft</span>` : ""}</span></a>`).join("")}</div></section>`).join("");
 };
-const SPRUECHE = ["Miau!", "Schnurr…", "Hallo Olivia!", "Das ist JavaScript!", "Du schaffst das!"]; let klicks = 0;
-$("#katze").insertAdjacentHTML("beforeend", GESICHT);
+const SPRUECHE = ["Miau.", "Hallo Olivia.", "Ich schaue dir zu.", "Weiter geht’s!", "Nicht am Bauch."]; let klicks = 0;
+addEventListener("pointermove", e => { if ($("#v-start").hidden || ruhig.matches) return; const r = $("#katze").getBoundingClientRect(), x = e.clientX - r.left - r.width * .3, y = e.clientY - r.top - r.height * .45, l = Math.hypot(x, y) || 1, s = Math.min(1, l / 160); $("#pupille").style.transform = `translate(${x / l * 6 * s}px,${y / l * 3 * s}px)`; }, { passive: true });
 $("#katze").onclick = () => { $("#sprech").hidden = false; $("#sprech").textContent = SPRUECHE[klicks++ % SPRUECHE.length]; };
 
 // ---------- Lektion ----------
@@ -249,25 +253,29 @@ const mischen = a => { const r = a.slice(); for (let i = r.length - 1; i > 0; i-
 const lektion = id => {
   const l = LEKT.find(x => x.id === id), v = $("#v-lektion"); if (!l) { location.hash = "#start"; return; }
   let i = Math.min(stand.schritt[id] || 0, l.schritte.length - 1);
+  let vorher = null, breit = 0;
   const zeig = () => {
-    const s = l.schritte[i]; stand.schritt[id] = i; speichern();
-    v.innerHTML = `<div class="kopf"><a href="#start">Zurück</a><div class="leiste" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="${l.schritte.length}" aria-valuenow="${i}"><i style="width:${(i + .4) / l.schritte.length * 100}%"></i></div></div><div class="karte ${s.art === "code" ? "breit" : ""}"><div class="inhalt"></div><div class="fuss"><button class="btn leise zur" ${i ? "" : "disabled"}>Zurück</button><button class="btn vor">Weiter</button></div></div>`;
+    const s = l.schritte[i], altK = $(".karte", v), altH = altK && vorher !== null ? altK.offsetHeight : 0; stand.schritt[id] = i; speichern();
+    v.innerHTML = `<div class="kopf ${s.art === "code" ? "breit" : ""}"><a href="#start" aria-label="Zurück zur Übersicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></a><div class="leiste" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="${l.schritte.length}" aria-valuenow="${i}"><i style="width:${breit}%"></i></div><span>${i + 1} von ${l.schritte.length}</span></div><div class="karte ${s.art === "code" ? "breit" : ""}"><div class="inhalt"></div><div class="fuss"><button class="btn leise zur" ${i ? "" : "disabled"}>Zurück</button><button class="btn vor">Weiter</button></div></div>`;
     const inh = $(".inhalt", v), vor = $(".vor", v);
     $(".zur", v).onclick = () => { i--; zeig(); }; vor.onclick = () => { i++; i < l.schritte.length ? zeig() : fest(); };
     ART[s.art](s, inh, vor, l); scrollTo(0, 0);
+    breit = (i + 1) / l.schritte.length * 100; const balken = $(".leiste i", v); balken.offsetWidth; balken.style.width = breit + "%";
+    if (vorher !== null && !ruhig.matches) { const k = $(".karte", v), r = i >= vorher ? 1 : -1; inh.animate([{ opacity: 0, transform: `translateX(${46 * r}px)` }, { opacity: 1, transform: "none" }], { duration: 460, easing: WEICH }); if (altH) { k.style.overflow = "clip"; k.animate([{ height: altH + "px" }, { height: k.offsetHeight + "px" }], { duration: 420, easing: WEICH }).onfinish = () => k.style.overflow = ""; } }
+    vorher = i;
   };
   const fest = () => {
     if (!stand.fertig.includes(id)) stand.fertig.push(id); stand.schritt[id] = 0; speichern();
     const n = LEKT[LEKT.indexOf(l) + 1];
-    v.innerHTML = `<div class="karte fest">${GESICHT}<h1>Geschafft!</h1><p><b>${l.titel}</b> kannst du jetzt.</p><p>${n ? "Als Nächstes: " + n.titel : "Das war die letzte Lektion. Zeit für eine Übungsprüfung!"}</p><div class="fuss" style="justify-content:center"><a class="btn leise" href="#start">Übersicht</a><a class="btn" href="${n ? "#lektion-" + n.id : "#pruefung"}">${n ? "Nächste Lektion" : "Zur Prüfung"}</a></div></div>`; scrollTo(0, 0);
+    v.innerHTML = `<div class="karte fest">${GESICHT}<h1>Geschafft</h1><p><b>${l.titel}</b> kannst du jetzt.</p><p>${n ? "Als Nächstes: " + n.titel : "Das war die letzte Lektion. Zeit für eine Übungsprüfung!"}</p><div class="fuss" style="justify-content:center"><a class="btn leise" href="#start">Übersicht</a><a class="btn" href="${n ? "#lektion-" + n.id : "#pruefung"}">${n ? "Nächste Lektion" : "Zur Prüfung"}</a></div></div>`; scrollTo(0, 0); if (!ruhig.matches) $(".karte", v).animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 480, easing: WEICH });
   };
   zeig();
 };
-const probe = (code, nach) => { const id = "v" + ++nr, f = rahmen(), k = document.createElement("div"); k.className = "probe"; k.append(f); hoerer[id] = { f, cb() {} }; f.srcdoc = bauen({ "index.html": code }, "index.html", id); nach.after(k); };
+const probe = (code, nach) => { const id = "v" + ++nr, f = rahmen(), k = document.createElement("div"); k.className = "probe"; k.append(f); f.style.height = "120px"; hoerer[id] = { f, cb: m => { if (m.hoch) f.style.height = Math.min(270, Math.max(/alert\(/.test(code) ? 190 : 90, m.hoch)) + "px"; } }; f.srcdoc = bauen({ "index.html": code }, "index.html", id); nach.append(k); };
 const ART = {
   lies(s, e) {
-    e.innerHTML = `<h2>${s.titel}</h2>${md(s.text)}${s.code ? `<pre>${farbe(s.code, s.css ? "a.css" : "")}</pre>` : ""}${s.zeig ? `<h3>So sieht das aus</h3>` : ""}${s.danach ? md(s.danach) : ""}`;
-    if (s.zeig) probe(s.code, $("h3", e));
+    e.innerHTML = `<h2>${s.titel}</h2>${md(s.text)}${s.code ? block(s.code, s.css) : ""}${s.danach ? md(s.danach) : ""}`;
+    if (s.zeig) probe(s.code, $(".cb", e));
   },
   quiz(s, e, vor) {
     vor.disabled = true;
@@ -322,7 +330,7 @@ const pruefung = id => {
     v.innerHTML = `<h1>Übungsprüfung</h1><p>Leeres Blatt, eine Aufgabe, los. Nimm dir Zeit. Beim ersten Mal darfst du spicken, beim zweiten Mal versuch es ohne.</p><div class="raster">${PRUEFUNGEN.map(p => `<article><h3>${p.titel}</h3><p>Etwa ${p.zeit} Minuten${stand.pruef[p.id] ? (stand.pruef[p.id].ok ? ", bestanden" : ", angefangen") : ""}</p><a class="btn" href="#pruefung-${p.id}">${stand.pruef[p.id] ? "Weitermachen" : "Starten"}</a></article>`).join("")}</div><h2>Erklär es dem Lehrer</h2><p>Sag die Antwort erst laut, dann tippe auf die Frage. Eigene Worte sind besser als auswendig gelernte.</p><div class="liste glas">${LEHRERFRAGEN.map(([f, a]) => `<details><summary>${esc(f)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`; return;
   }
   const st = stand.pruef[id] || (stand.pruef[id] = { files: { "index.html": "" }, sek: 0, ok: false });
-  v.innerHTML = `<div class="kopf"><a href="#pruefung">Zurück</a><b class="uhr" style="margin-left:auto"></b></div><h1>${p.titel}</h1>${p.text}<div class="ws"></div>${BILDTEXT}<div class="rueck"></div><div class="werkz"><button class="btn pr">Abgeben und prüfen</button><button class="btn leise nx">Von vorne anfangen</button></div>`;
+  v.innerHTML = `<div class="kopf breit"><a href="#pruefung" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></a><b class="uhr" style="margin-left:auto"></b></div><h1>${p.titel}</h1>${p.text}<div class="ws"></div>${BILDTEXT}<div class="rueck"></div><div class="werkz"><button class="btn pr">Abgeben und prüfen</button><button class="btn leise nx">Von vorne anfangen</button></div>`;
   const uhr = () => $(".uhr", v).textContent = `${Math.floor(st.sek / 60)} von ${p.zeit} Minuten`; uhr();
   takt = setInterval(() => { if (document.hidden) return; st.sek++; if (st.sek % 10 === 0) { speichern(); uhr(); } }, 1000);
   studio($(".ws", v), st.files, { mehr: true, weg: speichern });
@@ -352,6 +360,40 @@ const route = () => {
   $$("#oben a").forEach(a => a.getAttribute("href") === "#" + (wo === "lektion" ? "start" : wo) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   ({ start: startseite, lektion: () => lektion(rest), werkstatt: () => WERKSTATT.start($("#ide")), pruefung: () => pruefung(rest), spicker })[wo](); scrollTo(0, 0);
 };
-addEventListener("hashchange", route); addEventListener("pagehide", speichern); route();
+$("#v-lektion").addEventListener("click", e => { const b = e.target.closest("[data-kopie]"); if (b) kopiere($("pre", b.closest(".cb")).textContent.trimEnd(), b); });
+const pille = () => { const a = $("#oben [aria-current]"), p = $(".pille"); if (!a) return; p.style.width = a.offsetWidth + "px"; p.style.transform = `translateX(${a.offsetLeft}px)`; requestAnimationFrame(() => p.classList.add("an")); };
+let startY = 0;
+const wechsel = () => {
+  const vonStart = !$("#v-start").hidden, ziel = location.hash.slice(1), zuStart = !/^(lektion|werkstatt|pruefung|spicker)/.test(ziel); if (vonStart) startY = scrollY;
+  const reihe = h => $(`#kapitel a[href="#${CSS.escape(h).replace(/\\/g, "")}"]`), sichtbar = e => { if (!e) return null; const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight ? e : null; };
+  const tun = () => { route(); if (zuStart) scrollTo(0, startY); pille(); };
+  if (!document.startViewTransition || ruhig.matches || document.hidden) { tun(); if (!ruhig.matches) { const s = $("main>section:not([hidden])"); s.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: WEICH }); } return; }
+  // Die angetippte Zeile wächst zur Lektion, und beim Zurückgehen wieder in die Zeile hinein
+  const altK = vonStart ? (/^lektion-/.test(ziel) ? sichtbar(document.activeElement && document.activeElement.id === "weiterlernen" ? $("#weiterlernen") : reihe(ziel)) : null) : zuStart ? sichtbar($("#v-lektion:not([hidden]) .karte")) : null; let neuK = null;
+  if (altK) altK.style.viewTransitionName = "karte";
+  const t = document.startViewTransition(() => { if (altK) altK.style.viewTransitionName = ""; tun(); if (altK) { neuK = vonStart ? $("#v-lektion .karte") : sichtbar(reihe(alteSeite)); if (neuK) neuK.style.viewTransitionName = "karte"; } alteSeite = ziel; });
+  t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {}); t.finished.catch(() => {}).finally(() => { if (neuK) neuK.style.viewTransitionName = ""; });
+};
+let alteSeite = location.hash.slice(1);
+addEventListener("hashchange", wechsel); addEventListener("pagehide", speichern); addEventListener("resize", pille); route(); pille();
+
+// ---------- Lichtbrechung am Glasrand (Chrome und Edge; andere Browser zeigen weiches Glas) ----------
+const linse = (el, rand, kraft, rest) => {
+  if (!(navigator.userAgentData && navigator.userAgentData.brands.some(b => b.brand === "Chromium"))) return;
+  const id = "linse" + ++nr, ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"); s.setAttribute("style", "position:absolute;width:0;height:0"); s.setAttribute("aria-hidden", "true"); document.body.append(s);
+  const bau = () => {
+    const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return; const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), d = g.createImageData(w, h), rad = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const px = x + .5 - w / 2, py = y + .5 - h / 2, qx = Math.abs(px) - w / 2 + rad, qy = Math.abs(py) - h / 2 + rad, mx = Math.max(qx, 0), my = Math.max(qy, 0), l = Math.hypot(mx, my), tief = rad - l - Math.min(Math.max(qx, qy), 0);
+      let nx = 0, ny = 0; if (tief < rand && tief >= 0) { const k = (1 - tief / rand) ** 2; if (l > 0) { nx = mx / l * Math.sign(px); ny = my / l * Math.sign(py); } else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py); nx *= -k; ny *= -k; }
+      const i = (y * w + x) * 4; d.data[i] = 128 + nx * 127; d.data[i + 1] = 128 + ny * 127; d.data[i + 2] = 128; d.data[i + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    s.innerHTML = `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="k"/><feDisplacementMap in="SourceGraphic" in2="k" scale="${kraft}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+    el.style.backdropFilter = `blur(${rest}px) url(#${id}) saturate(1.6) brightness(1.05)`;
+  };
+  let u; new ResizeObserver(() => { clearTimeout(u); u = setTimeout(bau, 80); }).observe(el);
+};
+linse($("#oben nav"), 18, 46, 9); linse($("#weiterlernen"), 22, 60, 5);
 
 }

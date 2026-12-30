@@ -189,7 +189,7 @@ const oeffne = (p, zeile, wechsel = true) => {
   baum(); tabs(); fuss(); if (wechsel) pane("code"); if (text) { cm.refresh(); if (zeile || !matchMedia("(pointer:coarse)").matches) cm.focus(); }
 };
 const tabs = () => { $(".itabs", root).innerHTML = offen.map(p => `<div class="${p === datei ? "an" : ""}"><button type="button" data-auf="${esc(p)}">${esc(p.split("/").pop())}</button><button type="button" data-zu="${esc(p)}" aria-label="${esc(p)} schließen">×</button></div>`).join(""); const a = $(".itabs .an", root); a && a.scrollIntoView({ block: "nearest", inline: "nearest" }); };
-const fuss = () => { const c = cm.getCursor(); $(".ifuss", root).textContent = `Zeile ${c.line + 1}, Spalte ${c.ch + 1}   ·   ${ungesichert && !OPT.live ? "Nicht gespeichert (Strg + S)" : "Gespeichert"}`; };
+const fuss = () => { const c = cm.getCursor(); $(".ifuss", root).textContent = `Zeile ${c.line + 1}, Spalte ${c.ch + 1}     ${ungesichert && !OPT.live ? "Nicht gespeichert (Strg + S)" : "Gespeichert"}`; };
 const baum = () => {
   const g = {}; Object.keys(P.files).sort((a, b) => (a !== "index.html") - (b !== "index.html") || a.localeCompare(b)).forEach(p => { const i = p.lastIndexOf("/"), o = i < 0 ? "" : p.slice(0, i); (g[o] = g[o] || []).push(p); });
   $(".baum", root).innerHTML = Object.keys(g).sort().map(o => (o ? `<div class="ord">${esc(o)}</div>` : "") + g[o].map(p => `<div class="dz ${p === datei ? "an" : ""}"><button type="button" data-auf="${esc(p)}"><i class="${istBild(p) ? "bild" : endung(p)}"></i>${esc(p.slice(o ? o.length + 1 : 0))}</button><button type="button" class="ibtn" data-menue="${esc(p)}" aria-label="Mehr zu ${esc(p)}">${IC.mehr}</button></div>`).join("")).join("");
